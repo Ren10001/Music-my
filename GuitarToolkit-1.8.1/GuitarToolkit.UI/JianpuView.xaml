@@ -1,0 +1,92 @@
+<UserControl x:Class="GuitarToolkit.UI.JianpuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource AppBackgroundBrush}">
+    <UserControl.Resources>
+        <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></Style.Triggers>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Padding" Value="6"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="120"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="2*" MinHeight="120"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="简谱 → 指弹独奏六线谱" FontSize="22" FontWeight="Bold"/>
+            <TextBlock Margin="0 4 0 8" Text="1 载入或识别 → 2 校对简谱 → 3 编配旋律、低音与分解和弦 → 4 试听、导出" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"/>
+        </StackPanel>
+        <DockPanel Grid.Row="1" Margin="0 0 0 6">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <Button Style="{StaticResource ActionButton}" x:Name="ImportButton" Content="导入图片 / PDF / 文本" Padding="10 7" Click="Import_Click"/>
+                <Button Style="{StaticResource ActionButton}" Content="载入示例" Padding="10 7" Margin="6 0" Click="Example_Click"/>
+                <Button Style="{StaticResource ActionButton}" x:Name="RecognizeButton" Content="识别所选文件（上传）" Padding="10 7" Click="Recognize_Click" IsEnabled="False"/>
+                <Button Style="{StaticResource ActionButton}" x:Name="CancelButton" Content="取消识别" Padding="8 7" Margin="6 0" Click="Cancel_Click" IsEnabled="False"/>
+            </StackPanel>
+            <TextBlock x:Name="SourceText" Text="可直接粘贴数字简谱" Margin="6 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <Expander Grid.Row="2" Header="图片 / PDF 识谱设置与文本格式" Foreground="{DynamicResource TextBrush}" Margin="0 0 0 6">
+            <ScrollViewer MaxHeight="230" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="6">
+                    <TextBlock Text="本地文本转换无需联网。点击“识别”才会上传所选文件到下方服务，可能产生 API 费用；请使用支持图片/PDF 的 Responses 接口。密钥不保存到磁盘。" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"/>
+                    <Grid Margin="0 5">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="55"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="地址" VerticalAlignment="Center"/>
+                        <TextBox x:Name="EndpointBox" Grid.Column="1" Text="https://api.openai.com/v1/responses"/>
+                        <TextBlock Text="模型" Grid.Column="2" VerticalAlignment="Center" Margin="6 0"/>
+                        <TextBox x:Name="ModelBox" Grid.Column="3" Text="gpt-4.1"/>
+                    </Grid>
+                    <DockPanel><TextBlock Text="API 密钥" Width="55" VerticalAlignment="Center"/><PasswordBox x:Name="ApiKeyBox"/></DockPanel>
+                    <TextBlock Margin="0 6" Text="每个头信息独占一行：title=曲名、1=C（或 1=C4）、time=4/4、tempo=84。音符间用空格，小节用 |。&#xA;1/4 为四分音符，5'/8 为高八度八分音符，6,/2. 为低八度附点二分音符，0/4 为休止符；单独 - 延长前音一拍。&#xA;支持 /1 /2 /4 /8 /16 /32，附点 . 或 ..，升降号 # / b。1=调号表示大调音阶的中音 1，省略八度时为第 4 组。&#xA;每小节时值须完整。不支持三连音、弱起、跨小节连音、曲中转调/变拍；请先拆分或人工整理。识别中的 ? 须先校正。" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Expander>
+        <TextBox x:Name="Editor" Grid.Row="3" AcceptsReturn="True" AcceptsTab="True" VerticalContentAlignment="Top" FontFamily="Consolas, Microsoft YaHei" FontSize="14"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextChanged="Input_Changed" ToolTip="可编辑简谱；图片/PDF 识别后也会显示在这里，请校对音高、八度和时值。"/>
+        <WrapPanel x:Name="OptionsPanel" Grid.Row="4" Margin="0 7">
+            <TextBlock Text="变调夹" VerticalAlignment="Center"/>
+            <ComboBox x:Name="CapoBox" Width="55" Margin="5 0 10 0" SelectionChanged="Option_Changed"/>
+            <TextBlock Text="旋律八度" VerticalAlignment="Center"/>
+            <ComboBox x:Name="OctaveBox" Width="80" Margin="5 0 10 0" SelectionChanged="Option_Changed"/>
+            <TextBlock Text="最高品位" VerticalAlignment="Center"/>
+            <ComboBox x:Name="FretBox" Width="60" Margin="5 0 10 0" SelectionChanged="Option_Changed"/>
+            <CheckBox x:Name="ArpeggioBox" Content="分解和弦" IsChecked="True" VerticalAlignment="Center" Checked="Input_Changed" Unchecked="Input_Changed" Margin="0 0 10 0"/>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="和弦（每小节一个，留空自动）" VerticalAlignment="Center"/>
+                <TextBox x:Name="ChordsBox" Width="200" Margin="5 0" TextChanged="Input_Changed" ToolTip="实际音高和弦，如 C | Am | F | G。变调夹不会改变这里的和弦含义。"/>
+            </StackPanel>
+        </WrapPanel>
+        <WrapPanel Grid.Row="5" Margin="0 0 0 7">
+            <Button Style="{StaticResource ActionButton}" x:Name="GenerateButton" Padding="12 8" Click="Generate_Click" Background="{DynamicResource AccentBrush}">
+                <TextBlock Text="生成指弹六线谱" Foreground="#1A1525"/>
+            </Button>
+            <Button Style="{StaticResource ActionButton}" x:Name="PlayButton" Content="试听" Padding="12 8" Margin="6 0" Click="Play_Click" IsEnabled="False"/>
+            <Button Style="{StaticResource ActionButton}" Content="停止" Padding="12 8" Click="Stop_Click"/>
+            <Button Style="{StaticResource ActionButton}" x:Name="OpenTabButton" Content="在吉他谱播放器打开" Padding="10 8" Margin="6 0" Click="OpenTab_Click" IsEnabled="False"/>
+            <Button Style="{StaticResource ActionButton}" x:Name="ExportButton" Content="导出 MusicXML / SVG / 文本" Padding="10 8" Click="Export_Click" IsEnabled="False"/>
+            <Button Style="{StaticResource ActionButton}" x:Name="PrintButton" Content="打印 / PDF" Padding="10 8" Margin="6 0" Click="Print_Click" IsEnabled="False"/>
+        </WrapPanel>
+        <ScrollViewer Grid.Row="6" x:Name="PreviewScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="White">
+            <TextBlock Text="生成后显示六线谱预览（蓝色为旋律）。" Foreground="#555555" Margin="15"/>
+        </ScrollViewer>
+        <TextBox Grid.Row="7" x:Name="StatusText" IsReadOnly="True" Text="请载入简谱或示例。" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" MaxHeight="90" VerticalScrollBarVisibility="Auto" Margin="0 6 0 0"/>
+    </Grid>
+</UserControl>

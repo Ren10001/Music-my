@@ -1,0 +1,34 @@
+const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const output = process.argv[2] || path.join(__dirname, 'screenshots');
+fs.mkdirSync(output,{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge',headless:true});
+ const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ await context.addInitScript(()=>{window.__nativeTest=async message=>{const r=JSON.parse(message);try{const response=await fetch('/native',{method:'POST',headers:{'Content-Type':'application/json'},body:message});const data=await response.json();window.resolveNative(r.id,data.success,data.value);}catch(error){window.resolveNative(r.id,false,error.message);}};});
+ const page=await context.newPage();const errors=[];const requests=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('request',r=>{if(r.url().includes('/native'))requests.push(JSON.parse(r.postData()));});
+ await page.goto('http://127.0.0.1:8769/');
+ await page.waitForFunction(()=>document.querySelectorAll('#chordDiagram svg').length===1);
+ assert.equal(await page.locator('.tile').count(),13);
+ await page.screenshot({path:path.join(output,'01-home.png'),fullPage:true});
+ const pages=['tuner','metronome','chords','scales','intervals','progressions','inspiration','melody','circle','tabs','scoreImage','jianpu','settings','about'];
+ for(const id of pages){await page.evaluate(id=>go(id),id);assert.ok(await page.locator('#'+id).isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow in '+id);}
+ await page.evaluate(()=>go('chords'));await page.click('#allChordMode');await page.selectOption('#chordRoot','G');await page.waitForFunction(()=>document.querySelector('#chordName').textContent==='G');await page.click('#favoriteChord');assert.match(await page.locator('#favoriteChords').innerText(),/G/);
+ await page.evaluate(()=>go('intervals'));await page.evaluate(()=>{document.querySelector('#intervalMax').innerHTML='<option value="1">小二度</option>';});await page.click('#intervalNew');await page.waitForFunction(()=>typeof intervalAnswered!=='undefined'&&!intervalAnswered);await page.click('#intervalAnswers button:first-child');await page.waitForFunction(()=>document.querySelector('#intervalResult').textContent.includes('回答正确'));
+ await page.evaluate(()=>go('inspiration'));await page.click('#generateProgression');await page.waitForFunction(()=>document.querySelectorAll('#generatedChords button').length===4);assert.match(await page.locator('#progressionModelStatus').innerText(),/主 ONNX/);
+ await page.click('#playGenerated');await page.waitForFunction(()=>document.querySelector('#busy').hidden);await page.screenshot({path:path.join(output,'02-inspiration.png'),fullPage:true});
+ await page.evaluate(()=>go('melody'));await page.click('#generateMelody');await page.waitForFunction(()=>document.querySelectorAll('#melodyEvents button').length>0);assert.match(await page.locator('#melodyModelStatus').innerText(),/主 ONNX/);await page.click('#melodyEvents button:first-child');await page.click('#piano button:first-child');await page.screenshot({path:path.join(output,'03-melody.png'),fullPage:true});
+ await page.evaluate(()=>go('jianpu'));await page.click('#notationExample');await page.click('#arrange');await page.waitForSelector('#notationScore svg');await page.screenshot({path:path.join(output,'04-jianpu.png'),fullPage:true});
+ await page.click('#playArrangement');await page.waitForFunction(()=>document.querySelector('#busy').hidden);
+ await page.fill('#notationText','1 2 ? 4 |');assert.equal(await page.locator('#exportArrangement').isDisabled(),true);assert.equal(await page.locator('#notationScore svg').count(),0);await page.click('#arrange');await page.waitForFunction(()=>document.querySelector('#busy').hidden);assert.match(await page.locator('#toast').innerText(),/无法识别/);
+ await page.click('#notationExample');await page.click('#arrange');await page.waitForSelector('#notationScore svg');await page.click('#openArrangement');await page.waitForFunction(()=>typeof player!=='undefined'&&player?.score?.masterBars.length===4);await page.waitForSelector('#tabRender svg');await page.screenshot({path:path.join(output,'05-tabs.png'),fullPage:true});
+ await page.evaluate(()=>go('settings'));await page.selectOption('#theme','dark');await page.evaluate(()=>go('home'));await page.screenshot({path:path.join(output,'06-dark.png'),fullPage:true});
+ assert.equal(errors.length,0,errors.join('\n'));
+ fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({status:'passed',modules:pages,viewport:'390x844',actualCoreModels:true,generatedAudio:true,alphaTabMusicXml:true,errors,nativeCommands:[...new Set(requests.map(r=>r.command))]},null,2));
+ console.log('PASS: all 14 mobile modules; real C# music backend and ONNX inference; MusicXML rendered by bundled alphaTab; native hardware not emulated.');
+ await browser.close();
+})().catch(error=>{console.error(error);process.exit(1);});

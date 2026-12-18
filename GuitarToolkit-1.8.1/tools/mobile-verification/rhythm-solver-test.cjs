@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),engine=require('../../GuitarToolkit.Web/wwwroot/jianpu-rhythm.js');
+const sourceFile=process.argv[2];if(!sourceFile)throw Error('Pass external recognized-score fixture.');const source=fs.readFileSync(sourceFile,'utf8'),a=engine.analyze(source);
+assert.equal(a.measures.length,27);assert.deepEqual(a.issues.map(m=>m.number),[1,2,4,5,6,8,10,14,17,22,26]);assert.equal(a.measures[0].beats,2.5);
+const first=engine.suggestions(a,1);assert.ok(first.some(s=>s.preview.includes('?/4.')));assert.ok(first.some(s=>s.preview.includes('?/4 ?/8')));assert.ok(first.every(s=>s.unknown));
+assert.ok(engine.suggestions(a,26).some(s=>s.preview.startsWith('?/2 -')));
+const second=engine.suggestions(a,2);assert.ok(second.some(s=>s.preview==='6/1'));assert.ok(second.some(s=>s.preview==='6/4 - 0/2'));assert.ok(second.some(s=>s.preview==='6/4 - ?/2'));
+let tested=0;for(const m of a.issues)for(const s of engine.suggestions(a,m.number)){const check=engine.analyze('time=4/4\n'+s.preview);assert.equal(check.measures.length,1);assert.equal(check.measures[0].known,1920);assert.equal(check.measures[0].invalid,false);assert.equal(check.measures[0].tokens.some(t=>t.bare),false);tested++;}
+const long=engine.analyze('time=4/4\n1/2 2/2 3/4 |');assert.ok(engine.suggestions(long,1).length);for(const s of engine.suggestions(long,1)){assert.equal(engine.analyze('time=4/4\n'+s.preview).measures[0].known,1920);assert.match(s.preview,/1\//);assert.match(s.preview,/2\//);assert.match(s.preview,/3\//);}
+assert.equal(engine.analyze('time=4/4\n1/4.. 2/2 3/16 |').issues.length,0);assert.equal(engine.analyze('拍号=6/8\n1/8 2/8 3/8 4/8 5/8 6/8 |').issues.length,0);
+assert.equal(engine.analyze('time=4/4\n1. 2/2 3/8 |').issues.length,0,'omitted denominators use the same dotted-quarter default as the core');
+assert.equal(engine.analyze("time=4/4\n0'/1 |").measures[0].invalid,true);assert.equal(engine.analyze('time=4/4\n1/1 ? |').issues.length,1);assert.equal(engine.suggestions(engine.analyze('time=4/4\n1/1 ? |'),1).length,0,'unknowns cannot be dropped or assigned zero duration');
+assert.equal(engine.analyze('time=5/4\n1/1 |').errors.length,1);assert.equal(engine.analyze('1/1 |\ntime=4/4').errors.length,1);assert.equal(engine.analyze('time=4/4\n? ? ? ? ? |').issues.length,1);assert.equal(engine.suggestions(engine.analyze('time=4/4\n? ? ? ? ? |'),1).length,0);
+const comments=engine.analyze('time=4/4\n1/4\n// retained note\n2/4 |');assert.equal(comments.measures[0].editable,false);assert.equal(engine.suggestions(comments,1).length,0);
+const unicode=engine.analyze("拍号=4/4\n｜1′/2 6，/2｜2/4｜");assert.equal(unicode.measures.length,2);assert.equal(unicode.measures[0].valid,true);const patched=engine.patch(unicode.text,[{start:unicode.measures[1].start,end:unicode.measures[1].end,text:'2/1'}]);assert.equal(patched,"拍号=4/4\n｜1′/2 6，/2｜2/1｜");
+console.log('PASS: 27 measures / 11 issues; '+tested+' full-duration candidates; dotted notes, extensions, pitch placeholders, rests, overfull/unknown/invalid cases, comments and exact-span replacement.');

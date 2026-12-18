@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0-android35.0</TargetFramework><OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>org.guitartoolkit.mobile</ApplicationId><ApplicationVersion>11</ApplicationVersion><ApplicationDisplayVersion>1.2.4</ApplicationDisplayVersion>
+    <ApplicationTitle>吉他工具箱</ApplicationTitle><AndroidPackageFormats>apk</AndroidPackageFormats>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <RunAOTCompilation>false</RunAOTCompilation><PublishTrimmed>false</PublishTrimmed>
+    <AndroidLinkMode>None</AndroidLinkMode><AndroidUseAssemblyStore>true</AndroidUseAssemblyStore>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../GuitarToolkit.Mobile/GuitarToolkit.Mobile.csproj" /></ItemGroup>
+  <ItemGroup>
+    <AndroidAsset Remove="Assets/web/vendor/package/**/*" />
+    <AndroidAsset Include="../GuitarToolkit.UI/Models/*.*" LogicalName="models/%(Filename)%(Extension)" />
+    <AndroidAsset Include="../LICENSE" LogicalName="legal/GuitarToolkit-LICENSE.txt" />
+  </ItemGroup>
+</Project>

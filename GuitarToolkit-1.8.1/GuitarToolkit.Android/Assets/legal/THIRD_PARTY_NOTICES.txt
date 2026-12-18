@@ -1,0 +1,22 @@
+GuitarToolkit Mobile
+====================
+GuitarToolkit source and music algorithms: MIT.
+Original project: https://github.com/LuTiK1984/GuitarToolkit
+Full license: legal/GuitarToolkit-LICENSE.txt
+
+alphaTab 1.8.2: Mozilla Public License 2.0.
+Package source: https://registry.npmjs.org/@coderline/alphatab/-/alphatab-1.8.2.tgz
+Package SHA-512 (base64): Ab11m2IwCdOG+Wbzbv+v4pvJgJnNqw+UjIgKyaTu9TBTWfE7GlOuuElpswkQ2mLB6E4HcOX1FSBopMZdP41B5g==
+Upstream source: https://github.com/CoderLine/alphaTab/tree/v1.8.2
+Full license: web/vendor/alphatab/LICENSE
+Bundled fonts and Sonivox SoundFont retain their licenses in their respective asset directories.
+The minified alphaTab runtime is redistributed unchanged.
+
+Microsoft.ML.OnnxRuntime 1.20.1: MIT.
+Source: https://github.com/microsoft/onnxruntime/tree/v1.20.1
+Full license: legal/ONNXRuntime-LICENSE.txt
+
+.NET for Android and .NET runtime: MIT and component-specific notices.
+Source: https://github.com/dotnet/android and https://github.com/dotnet/runtime
+
+The app contains no Google Play Services, Google Analytics, Firebase, advertising SDK or user account SDK.

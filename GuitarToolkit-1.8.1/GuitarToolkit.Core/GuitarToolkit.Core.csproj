@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64;AnyCPU</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
+    <EmbeddedResource Include="Notation/Assets/fret-digits.bin.gz" LogicalName="GuitarToolkit.Core.Notation.Assets.fret-digits.bin.gz" WithCulture="false" />
+  </ItemGroup>
+</Project>
